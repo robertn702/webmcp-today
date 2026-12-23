@@ -10,12 +10,20 @@ const state = vi.hoisted(
     userId: string | null;
     packageRows: { id: string; contributorId: string }[];
     updates: { title?: string; description?: string }[];
+    revalidations: number;
   } => ({
     userId: "user-1",
     packageRows: [{ id: "pkg-1", contributorId: "user-1" }],
     updates: [],
+    revalidations: 0,
   }),
 );
+
+vi.mock("@/lib/registry-cache", () => ({
+  revalidateRegistryPages: () => {
+    state.revalidations += 1;
+  },
+}));
 
 vi.mock("@/lib/api-auth", () => ({
   getAuthUserId: () => Promise.resolve(state.userId),
@@ -58,12 +66,14 @@ describe("PATCH /api/packages/:id — metadata is title/description only", () =>
     state.userId = "user-1";
     state.packageRows = [{ id: "pkg-1", contributorId: "user-1" }];
     state.updates = [];
+    state.revalidations = 0;
   });
 
   it("updates title and description", async () => {
     const response = await patch({ title: "Renamed", description: "New description" });
     expect(response.status).toBe(200);
     expect(state.updates).toEqual([{ title: "Renamed", description: "New description" }]);
+    expect(state.revalidations).toBe(1);
   });
 
   it("rejects a domain field — the package's visible scope is immutable after creation", async () => {

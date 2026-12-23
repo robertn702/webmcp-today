@@ -1,5 +1,6 @@
 import type { RevocationEntry } from "@webmcp-today/schema";
 import { NextResponse } from "next/server";
+import { withPublicCache } from "@/lib/http";
 import { getLatestRevocationId, listRevocationsSince } from "@/lib/revocations-repo";
 
 /**
@@ -34,9 +35,14 @@ export async function GET(request: Request): Promise<NextResponse> {
     revokedAt: row.revokedAt.toISOString(),
   }));
 
-  return NextResponse.json({
-    cursor: entries[entries.length - 1]?.id ?? cursor,
-    latest: Number(latest),
-    entries,
-  });
+  // Ten minutes, not an hour: this is the kill switch, and clients already
+  // poll it only every few hours.
+  return withPublicCache(
+    NextResponse.json({
+      cursor: entries[entries.length - 1]?.id ?? cursor,
+      latest: Number(latest),
+      entries,
+    }),
+    600,
+  );
 }

@@ -12,9 +12,11 @@ import {
   VersionConflictError,
   versionConflict,
   withLlmsLink,
+  withPublicCache,
 } from "@/lib/http";
 import { publishVersion } from "@/lib/mutations";
 import { listVersions } from "@/lib/packages-repo";
+import { revalidateRegistryPages } from "@/lib/registry-cache";
 
 /**
  * GET /api/packages/:id/versions — this package's versions, newest first.
@@ -30,8 +32,9 @@ export async function GET(
 ): Promise<NextResponse> {
   const { id } = await context.params;
   const versions = await listVersions(id);
-  if (versions.length === 0) return withLlmsLink(jsonError(404, "Package not found"));
-  return withLlmsLink(NextResponse.json({ versions }));
+  if (versions.length === 0)
+    return withLlmsLink(withPublicCache(jsonError(404, "Package not found")));
+  return withLlmsLink(withPublicCache(NextResponse.json({ versions })));
 }
 
 /**
@@ -66,6 +69,7 @@ export async function POST(
 
   try {
     const { versionId, version } = await publishVersion(id, body.data);
+    revalidateRegistryPages();
     return withLlmsLink(
       acceptedSubmission(
         request,

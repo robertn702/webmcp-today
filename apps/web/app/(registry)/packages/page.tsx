@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listPackages } from "@/lib/packages-repo";
 
-export const dynamic = "force-dynamic";
+// Rendered at most hourly (and on publish, via revalidateRegistryPages) so
+// visits and crawls don't each wake the database.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Browse packages",

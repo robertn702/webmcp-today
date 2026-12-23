@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withPublicCache } from "@/lib/http";
 import { listServablePackages } from "@/lib/packages-repo";
 
 export async function GET(): Promise<NextResponse> {
@@ -10,9 +11,11 @@ export async function GET(): Promise<NextResponse> {
     .slice(0, 10)
     .map(([domain, count]) => ({ domain, count }));
 
-  return NextResponse.json({
-    totalPackages: packages.length,
-    totalDomains: counts.size,
-    topDomains: rankedDomains,
-  });
+  return withPublicCache(
+    NextResponse.json({
+      totalPackages: packages.length,
+      totalDomains: counts.size,
+      topDomains: rankedDomains,
+    }),
+  );
 }

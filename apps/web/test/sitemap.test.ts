@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import sitemap, { dynamic } from "@/app/sitemap";
+import sitemap, { revalidate } from "@/app/sitemap";
 
 const state = vi.hoisted((): { packages: { id: string; updatedAt: string }[] } => ({
   packages: [],
@@ -14,8 +14,8 @@ describe("sitemap", () => {
     state.packages = [];
   });
 
-  it("is dynamically rendered to query the current servable package corpus", () => {
-    expect(dynamic).toBe("force-dynamic");
+  it("is regenerated hourly rather than querying the database on every crawl", () => {
+    expect(revalidate).toBe(3600);
   });
 
   it("includes only public static routes", async () => {

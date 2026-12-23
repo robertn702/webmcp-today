@@ -10,6 +10,26 @@ export function withLlmsLink(response: NextResponse): NextResponse {
   return response;
 }
 
+/**
+ * Let Vercel's CDN serve repeat public reads. Every uncached request opens a
+ * Neon connection, and on the Free plan any query inside the 5-minute suspend
+ * window keeps the compute awake — a crawler or agent polling a few URLs is
+ * enough to burn the whole monthly allowance. With this, the function (and the
+ * database) run at most once per window per URL. Server errors are never
+ * cached, so an outage isn't pinned at the edge; a 404 gets a short window so
+ * a just-published id appears quickly.
+ */
+export function withPublicCache(response: NextResponse, sMaxAge = 3600): NextResponse {
+  const maxAge = response.status === 404 ? Math.min(sMaxAge, 300) : sMaxAge;
+  if (response.ok || response.status === 404) {
+    response.headers.set(
+      "Cache-Control",
+      `public, s-maxage=${maxAge}, stale-while-revalidate=86400`,
+    );
+  }
+  return response;
+}
+
 export function jsonError(status: number, message: string): NextResponse {
   return NextResponse.json({ error: message }, { status });
 }

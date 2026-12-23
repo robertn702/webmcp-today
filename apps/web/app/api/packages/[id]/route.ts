@@ -4,9 +4,10 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getAuthUserId } from "@/lib/api-auth";
 import { db } from "@/lib/db";
-import { jsonError, parseBody } from "@/lib/http";
+import { jsonError, parseBody, withPublicCache } from "@/lib/http";
 import { updatePackageMeta } from "@/lib/mutations";
 import { getPackageById } from "@/lib/packages-repo";
+import { revalidateRegistryPages } from "@/lib/registry-cache";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -14,8 +15,8 @@ type Context = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, context: Context): Promise<NextResponse> {
   const { id } = await context.params;
   const pkg = await getPackageById(id);
-  if (!pkg) return jsonError(404, "Package not found");
-  return NextResponse.json(pkg);
+  if (!pkg) return withPublicCache(jsonError(404, "Package not found"));
+  return withPublicCache(NextResponse.json(pkg));
 }
 
 /**
@@ -37,6 +38,7 @@ export async function PATCH(request: Request, context: Context): Promise<NextRes
   if (!body.ok) return body.response;
 
   await updatePackageMeta(id, body.data);
+  revalidateRegistryPages();
 
   const updated = await getPackageById(id);
   return NextResponse.json(updated);

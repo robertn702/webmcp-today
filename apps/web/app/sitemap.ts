@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 import { listServablePackages } from "@/lib/packages-repo";
 
-export const dynamic = "force-dynamic";
+// Rendered at most hourly (and on publish, via revalidateRegistryPages) so
+// visits and crawls don't each wake the database.
+export const revalidate = 3600;
 
 const siteUrl = "https://webmcp.today";
 

@@ -25,6 +25,9 @@ const state = vi.hoisted(
   }),
 );
 
+// revalidatePath needs Next's request store, which vitest doesn't have.
+vi.mock("@/lib/registry-cache", () => ({ revalidateRegistryPages: () => undefined }));
+
 vi.mock("@/lib/api-auth", () => ({
   getAuthUserId: () => Promise.resolve(state.userId),
 }));

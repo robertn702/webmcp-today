@@ -10,8 +10,10 @@ import {
   VersionConflictError,
   versionConflict,
   withLlmsLink,
+  withPublicCache,
 } from "@/lib/http";
 import { insertPackage } from "@/lib/mutations";
+import { revalidateRegistryPages } from "@/lib/registry-cache";
 
 /** GET /api/packages?domain=&q=&page=&pageSize= — browse the registry (latest version of each). */
 export async function GET(request: Request): Promise<NextResponse> {
@@ -23,7 +25,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (q && q.length > 200) return withLlmsLink(jsonError(400, "q must be at most 200 characters"));
 
   const { packages, total } = await listPackages({ domain, q, page, pageSize });
-  return withLlmsLink(NextResponse.json({ packages, total, page, pageSize }));
+  return withLlmsLink(withPublicCache(NextResponse.json({ packages, total, page, pageSize })));
 }
 
 /**
@@ -44,6 +46,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
   try {
     const { packageId } = await insertPackage(body.data, userId);
+    revalidateRegistryPages();
     return withLlmsLink(
       acceptedSubmission(request, { id: packageId }, `/api/packages/${packageId}`),
     );

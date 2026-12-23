@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { jsonError } from "@/lib/http";
+import { jsonError, withPublicCache } from "@/lib/http";
 import { lookupPackages } from "@/lib/lookup";
 
 /**
@@ -13,5 +13,5 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!url) return jsonError(400, "Missing required query param: url");
 
   const packages = await lookupPackages(url);
-  return NextResponse.json({ packages });
+  return withPublicCache(NextResponse.json({ packages }));
 }

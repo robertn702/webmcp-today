@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { jsonError } from "@/lib/http";
+import { jsonError, withPublicCache } from "@/lib/http";
 import { getPackageAtVersion } from "@/lib/packages-repo";
 
 /**
@@ -16,6 +16,6 @@ export async function GET(
 ): Promise<NextResponse> {
   const { id, versionId } = await context.params;
   const pkg = await getPackageAtVersion(id, versionId);
-  if (!pkg) return jsonError(404, "Package version not found");
-  return NextResponse.json(pkg);
+  if (!pkg) return withPublicCache(jsonError(404, "Package version not found"));
+  return withPublicCache(NextResponse.json(pkg));
 }

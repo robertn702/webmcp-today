@@ -8,7 +8,9 @@ import { ToolMenu } from "@/components/landing/tool-menu";
 import { Button } from "@/components/ui/button";
 import { listPackages } from "@/lib/packages-repo";
 
-export const dynamic = "force-dynamic";
+// Rendered at most hourly (and on publish, via revalidateRegistryPages) so
+// visits and crawls don't each wake the database.
+export const revalidate = 3600;
 
 type Stats = { packages: number; tools: number };
 
